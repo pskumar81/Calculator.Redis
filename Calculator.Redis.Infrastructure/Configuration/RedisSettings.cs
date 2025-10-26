@@ -2,6 +2,8 @@ namespace Calculator.Redis.Infrastructure.Configuration;
 
 public class RedisSettings
 {
+    public const string SectionName = "Redis";
+    
     public string ConnectionString { get; set; } = "localhost:6379";
     public string RequestChannel { get; set; } = "calculation:requests";
     public string ResponseChannel { get; set; } = "calculation:responses";

@@ -2,36 +2,91 @@ using Calculator.Redis.Models;
 
 namespace Calculator.Redis.Infrastructure.Interfaces;
 
+/// <summary>
+/// Interface for Redis caching operations
+/// </summary>
+public interface IRedisCacheService
+{
+    Task<T?> GetAsync<T>(string key) where T : class;
+    Task<bool> SetAsync<T>(string key, T value, TimeSpan? expiry = null) where T : class;
+    Task<bool> DeleteAsync(string key);
+    Task<bool> ExistsAsync(string key);
+    Task<long> IncrementAsync(string key, long value = 1);
+    Task<TimeSpan?> GetExpiryAsync(string key);
+    Task<bool> ExpireAsync(string key, TimeSpan expiry);
+    Task<IEnumerable<string>> GetKeysByPatternAsync(string pattern);
+    Task DeleteByPatternAsync(string pattern);
+    Task<long> GetKeyCountAsync(string pattern);
+    Task<string> GetMemoryUsageAsync();
+}
+
+/// <summary>
+/// Interface for Redis pub/sub messaging
+/// </summary>
 public interface IRedisPublisher
 {
+    Task PublishAsync<T>(string channel, T message) where T : class;
     Task PublishCalculationRequestAsync(CalculationRequest request);
     Task PublishCalculationResponseAsync(CalculationResponse response);
-    Task PublishNotificationAsync(string message, object? data = null);
+    Task PublishNotificationAsync(string message, string? userId = null);
 }
 
+/// <summary>
+/// Interface for Redis pub/sub subscription
+/// </summary>
 public interface IRedisSubscriber
 {
-    Task SubscribeToCalculationRequestsAsync(Func<CalculationRequest, Task> messageHandler);
-    Task SubscribeToCalculationResponsesAsync(Func<CalculationResponse, Task> messageHandler);
-    Task SubscribeToNotificationsAsync(Func<string, Task> messageHandler);
+    Task SubscribeAsync<T>(string channel, Func<T, Task> handler) where T : class;
+    Task SubscribeToCalculationRequestsAsync(Func<CalculationRequest, Task> handler);
+    Task SubscribeToCalculationResponsesAsync(Func<CalculationResponse, Task> handler);
+    Task SubscribeToNotificationsAsync(Func<string, Task> handler, string? userId = null);
+    Task UnsubscribeAsync(string channel);
 }
 
-public interface IRedisLockService
+/// <summary>
+/// Interface for distributed locking with Redis
+/// </summary>
+public interface IRedisLockManager
 {
-    Task<bool> AcquireLockAsync(string lockKey, TimeSpan expiry, string lockValue);
-    Task<bool> ReleaseLockAsync(string lockKey, string lockValue);
-    Task<bool> RenewLockAsync(string lockKey, string lockValue, TimeSpan expiry);
+    Task<IRedisLock?> AcquireAsync(string resource, TimeSpan expiry, TimeSpan? timeout = null);
+    Task<bool> IsLockedAsync(string resource);
 }
 
-public interface IRateLimitService
+/// <summary>
+/// Represents a distributed lock
+/// </summary>
+public interface IRedisLock : IDisposable
 {
-    Task<bool> IsAllowedAsync(string identifier, int maxRequests, TimeSpan window);
-    Task<RateLimitInfo> GetRateLimitInfoAsync(string identifier, TimeSpan window);
+    string Resource { get; }
+    string LockId { get; }
+    DateTime AcquiredAt { get; }
+    TimeSpan Expiry { get; }
+    bool IsValid { get; }
+    Task<bool> ExtendAsync(TimeSpan extension);
+    Task ReleaseAsync();
 }
 
-public class RateLimitInfo
+/// <summary>
+/// Interface for rate limiting with Redis
+/// </summary>
+public interface IRedisRateLimiter
 {
-    public int RequestCount { get; set; }
-    public TimeSpan TimeRemaining { get; set; }
+    Task<RateLimitResult> CheckRateLimitAsync(string key, int maxRequests, TimeSpan window);
+    Task<RateLimitResult> CheckRateLimitAsync(string key, int maxRequests, TimeSpan window, int cost);
+    Task<long> IncrementAsync(string key, TimeSpan window);
+    Task<RateLimitResult> GetRateLimitStatusAsync(string key, TimeSpan window);
+    Task<bool> ResetRateLimitAsync(string key);
+    Task<bool> ResetAsync(string key);
+}
+
+/// <summary>
+/// Rate limit check result
+/// </summary>
+public class RateLimitResult
+{
     public bool IsAllowed { get; set; }
+    public long CurrentCount { get; set; }
+    public long MaxRequests { get; set; }
+    public TimeSpan Window { get; set; }
+    public TimeSpan? ResetIn { get; set; }
 }
