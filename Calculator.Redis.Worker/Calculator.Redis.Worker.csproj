@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-Calculator.Redis.Worker-ea40c672-3f32-463c-9ef9-825aa7e7522e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Calculator.Redis.Models\Calculator.Redis.Models.csproj" />
+    <ProjectReference Include="..\Calculator.Redis.Infrastructure\Calculator.Redis.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
